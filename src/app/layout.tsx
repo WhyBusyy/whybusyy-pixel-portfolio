@@ -38,6 +38,11 @@ export default function RootLayout({
     <html lang="ko" className="h-full">
       <body className="h-full m-0 p-0">
         {children}
+        <script
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={'{"token": "d6b84dad991b43d09652d792fd2747d0"}'}
+        />
       </body>
     </html>
   );
