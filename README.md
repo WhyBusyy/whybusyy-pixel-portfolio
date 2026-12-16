@@ -1,12 +1,11 @@
 # whybusyy-pixel-portfolio
 
-> 픽셀 아트 게임형 포트폴리오 — [peteroravec.com](https://peteroravec.com) 영감, 한국 색채(약국·카페) 컨셉.
+> 서울 골목을 걸어 다니며 보는 픽셀 아트 포트폴리오. [peteroravec.com](https://peteroravec.com)에서 영감을 받았습니다.
 
 ## 컨셉
 
-캐릭터를 조종해 약국·카페가 있는 거리를 돌아다니며 NPC 6명과 상호작용해 경력 임팩트·사이드 프로젝트·자기소개를 발견하는 2D RPG 형식의 포트폴리오.
-
-기존 미니멀 포트폴리오([portfolio.whybusyy.com](https://portfolio.whybusyy.com))와 **병행 운영**합니다.
+마을버스를 타고 서울 골목에 내립니다. 사람들이 겪는 문제를 풀면 동네 모습이 바뀝니다.
+대표 작업마다 장소가 하나씩 있습니다. 글은 기존 포트폴리오([portfolio.whybusyy.com](https://portfolio.whybusyy.com))에 공개한 내용만 줄여 쓰고, 두 사이트를 함께 운영합니다.
 
 ## Stack
 
@@ -19,33 +18,23 @@
 
 | 입력 | 동작 |
 | :--- | :--- |
-| `← ↑ → ↓` / `WASD` | 캐릭터 이동 |
-| `SPACE` | NPC 상호작용 |
-| `ESC` | 모달 닫기 |
-| 가상 조이스틱 (모바일) | 캐릭터 이동 |
-| `ACTION` 버튼 (모바일) | NPC 상호작용 |
+| `← ↑ → ↓` / `WASD` | 걷기 |
+| `SPACE` | 가까운 사람과 대화 |
+| `ESC` | 정보 창 닫기 |
+| 위쪽 메뉴 "대표 작업" | 다음 문제가 있는 곳으로 순간이동 |
+| 조이스틱 · 노란 버튼 (터치 기기) | 걷기 · 대화 |
 
-## 진행 현황
+## 장소
 
-- [x] **Phase 0** — Next 16 + Phaser 4 보일러 셋업, 화살표/WASD 이동, 카메라 follow
-- [x] **Phase 1** — NPC trigger → React 모달 (EventBus 통신, scene pause/resume)
-- [x] **Phase 2** — 동적 spritesheet 생성 (4방향 × idle/walk = 8프레임), velocity 기반 anim 전환
-- [x] **Phase 3** — Procedural 약국·카페 거리 + 도로/사이드워크/가로수, 충돌
-- [x] **Phase 4** — 콘텐츠 NPC 6명 + 풍부한 모달 (kind 배지 / metrics 그리드 / 외부 링크)
-- [x] **Phase 5** — 모바일 가상 조이스틱 + ACTION 버튼
-- [x] **Phase 6** — 로딩 오버레이 + favicon (픽셀 캐릭터 SVG)
-- [ ] **Phase 7+** — Aseprite 픽셀 아트 자산 / Tiled 맵 / 사운드 / 더 많은 NPC
-
-## 콘텐츠 NPC
-
-| 위치 | NPC | 콘텐츠 |
+| 장소 | 내용 | 상태 |
 | :--- | :--- | :--- |
-| 행복 약국 | 약사 · 성능 마법사 | 프론트엔드 성능 최적화 (Lighthouse 13→78) |
-| 건강 약국 | 약사 · 풀스택 약사 | 자체 CMS 풀스택 단독 (1개월, 80%↓) |
-| Cafe ROSE | 바리스타 · 패키지 다이어터 | 에디터 마이그레이션 + tiptap-editor-kit npm |
-| Cafe DOTORI | 사장님 · 자기소개 | About + Portfolio/GitHub/Email |
-| 거리 | 산책자 · 루틴 메이커 | 루틴 체크 (App Store iOS) |
-| 거리 | 행인 · 오픈소스 | facebook/lexical PR + tiptap-editor-kit |
+| 약국 | 영업 담당자 자동매칭 | 완료 |
+| 콘텐츠 인쇄소 | 자체 CMS 구축 | 건물만, 글은 읽기 가능 |
+| QA 검문소 | QA 자동화 봇 | 글만 |
+| 에디터 창고 | WYSIWYG 에디터 마이그레이션 | 글만 |
+| 오락실 | 사이드 프로젝트 | 예정 |
+| 오픈소스 게시판 | 병합된 오픈소스 기여 | 예정 |
+| 카페 도토리 | 소개 · 일하는 방식 · 기술 · 연락 | 예정 |
 
 ## 개발
 
@@ -63,25 +52,21 @@ Vercel 자동 배포: GitHub 연결 후 `main` 브랜치 push마다 배포.
 
 ```
 src/
-├── app/
-│   ├── layout.tsx           # 메타데이터 + viewport
-│   ├── page.tsx             # PhaserGame + NpcModal + VirtualJoystick
-│   ├── icon.svg             # 픽셀 캐릭터 favicon
-│   └── globals.css
-├── components/
-│   ├── NpcModal.tsx         # DOM 모달 (kind 배지 / metrics / 외부 링크)
-│   └── VirtualJoystick.tsx  # 모바일 가상 조이스틱 + ACTION 버튼
+├── app/                       # 메타데이터, 전역 스타일
+├── components/                # 게임 위에 얹는 화면 (첫 화면, 메뉴, 말풍선, 정보 창, 조이스틱)
+├── data/works.ts              # 대표 작업 글과 숫자
 └── game/
-    ├── PhaserGame.tsx       # 'use client' · Phaser 동적 로드 + 로딩 오버레이
-    ├── EventBus.ts          # Phaser ↔ React 통신 채널
-    ├── textures.ts          # 동적 spritesheet 생성 (Canvas API)
-    ├── data/npcs.ts         # NPC 콘텐츠 데이터
-    ├── objects/Npc.ts       # NPC 생성 헬퍼
-    ├── world/Map.ts         # Procedural 환경 (도로 / 건물 / 가로수 / 충돌)
-    └── scenes/
-        ├── BootScene.ts     # spritesheet preload
-        └── MapScene.ts      # 메인 월드 + NPC 상호작용
+    ├── PhaserGame.tsx         # Phaser 동적 로드
+    ├── EventBus.ts            # Phaser ↔ React 통신
+    ├── progress.ts            # 해결한 문제 저장 (localStorage)
+    ├── art/                   # 거리 · 소품 · 캐릭터를 코드로 그림 (이미지 파일 없음)
+    └── scenes/StreetScene.ts  # 이동, 대화, 순간이동, 해결 장면
 ```
+
+## 글꼴
+
+[Galmuri](https://github.com/quiple/galmuri) (SIL OFL 1.1). `public/fonts` 파일은 쓰는 글자만 남긴 것입니다.
+간판에 새 글자를 쓰면 Galmuri7 · 9 · 11 Bold 파일에 그 글자를 추가해야 합니다.
 
 ## License
 

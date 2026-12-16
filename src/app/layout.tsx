@@ -4,11 +4,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "WhyBusyy · Pixel Portfolio",
   description:
-    "픽셀 아트 게임형 포트폴리오 — 유병규 (Fullstack Developer, Frontend 중심)",
+    "프로덕트 엔지니어(프론트엔드) 유병규의 픽셀 아트 포트폴리오",
   openGraph: {
     title: "WhyBusyy · Pixel Portfolio",
     description:
-      "캐릭터를 조종해 약국·카페 거리를 돌아다니며 NPC와 대화하는 2D RPG 형식의 포트폴리오.",
+      "서울 골목을 걸으며 사람들의 문제를 풀어 보세요. 풀 때마다 동네 모습이 바뀝니다.",
     type: "website",
     locale: "ko_KR",
   },
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "WhyBusyy · Pixel Portfolio",
     description:
-      "픽셀 아트 게임형 포트폴리오 — 유병규 (Fullstack Developer, Frontend 중심)",
+      "프로덕트 엔지니어(프론트엔드) 유병규의 픽셀 아트 포트폴리오",
   },
 };
 
@@ -25,7 +25,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#0e0e1a",
+  themeColor: "#1f1b2e",
 };
 
 export default function RootLayout({
@@ -35,7 +35,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" className="h-full">
-      <body className="h-full m-0 p-0 overflow-hidden bg-black">
+      <body className="h-full m-0 p-0">
         {children}
       </body>
     </html>

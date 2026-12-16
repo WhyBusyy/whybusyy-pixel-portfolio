@@ -1,0 +1,277 @@
+import { Brush, INK } from "@/game/art/brush";
+
+/** 캐릭터 한 프레임 크기. 발 위치는 (FOOT_X, FOOT_Y) */
+export const CHAR_W = 24;
+export const CHAR_H = 32;
+export const FOOT_X = 11;
+export const FOOT_Y = 29;
+
+/**
+ * 프레임 순서 (가로 한 줄)
+ * 0 앞 정지 · 1 앞 숨쉬기 · 2 앞 걷기A · 3 앞 걷기B
+ * 4 뒤 정지 · 5 뒤 걷기A · 6 뒤 걷기B
+ * 7 옆 정지 · 8 옆 걷기A · 9 옆 걷기B (오른쪽을 봄, 왼쪽은 뒤집어 씀)
+ */
+export const CHAR_FRAMES = 10;
+
+export interface Look {
+  hair: [string, string];
+  top: [string, string];
+  pants: [string, string];
+  /** 목과 가슴 가운데 색 (넥타이·사원증 줄) */
+  neck?: string;
+  /** 가슴 카드 색 */
+  badge?: string;
+  longHair?: boolean;
+  cap?: string;
+  bag?: string;
+  coat?: string;
+}
+
+const FRONT = [
+  "....oooooo....",
+  "..oohhhhhhoo..",
+  ".ohhHHhhhhhho.",
+  ".ohHhhhhhhhho.",
+  ".ohhhhhhhhhho.",
+  ".ohhshhsshsho.",
+  ".ohssssssssho.",
+  ".oswessssewso.",
+  ".oswessssewso.",
+  "..osbssssbso..",
+  "...osssssso...",
+  "...oosSSsoo...",
+  "..ojjlSSljjo..",
+  ".ojjjjlljjjjo.",
+  ".ojjjjlljjjjo.",
+  ".ojojjwwjjojo.",
+  ".ojojjwwjjojo.",
+  ".ojojjjjjjojo.",
+  ".osoJJJJJJoso.",
+  "..oooooooooo..",
+  "..oppppppppo..",
+  "..opppoopppo..",
+  "..oppo..oppo..",
+  "..oPpo..oPpo..",
+  "..oPpo..oPpo..",
+  "..okko..okko..",
+  ".okkko..okkko.",
+  ".oooo....oooo.",
+];
+
+const BACK = FRONT.map((row, j) => {
+  if (j >= 5 && j <= 8) return ".ohhhhhhhhhho.";
+  if (j === 9) return "..ohhhhhhhho..";
+  if (j >= 12 && j <= 16) return row.replace(/[lSw]/g, "j");
+  return row;
+});
+
+const SIDE = [
+  "....oooooo....",
+  "..oohhhhhhoo..",
+  ".ohhhhhHHhhho.",
+  ".ohhhhhhhhhho.",
+  ".ohhhhhhhhhho.",
+  ".ohhhhhsshsho.",
+  ".ohhhhssssso..",
+  ".ohhhsssweso..",
+  ".ohhhsssweso..",
+  "..ohhssssbso..",
+  "...osssssso...",
+  "....osSSso....",
+  "...ojjjjljo...",
+  "...ojjjjjlo...",
+  "...ojjjjjjo...",
+  "...ojjoojjo...",
+  "...ojoJJojo...",
+  "...ojoJJojo...",
+  "...ojossojo...",
+  "...oooooooo...",
+  "...oppppppo...",
+  "...oppppppo...",
+  "....oppppo....",
+  "....oppPpo....",
+  "....oppPpo....",
+  "....okkkko....",
+  "....okkkkko...",
+  "....ooooooo...",
+];
+
+const SIDE_STRIDE = [
+  ...SIDE.slice(0, 22),
+  "...oppooPPo...",
+  "..oppo..oPPo..",
+  "..oppo..oPPo..",
+  "..okko..okko..",
+  "..okkko.okkko.",
+  "..ooooo.ooooo.",
+];
+
+/** 한쪽 다리(왼쪽 0 · 오른쪽 1)를 두 칸 들어 올린 걷기 자세 */
+function liftLeg(rows: string[], side: 0 | 1) {
+  const half = (r: string, s: 0 | 1) => (s === 0 ? r.slice(0, 7) : r.slice(7));
+  return rows.map((row, j) => {
+    if (j < 22) return row;
+    const lifted = half(rows[j + 2] ?? "..............", side);
+    return side === 0 ? lifted + half(row, 1) : half(row, 0) + lifted;
+  });
+}
+
+const swapStride = (rows: string[]) =>
+  rows.map((r, j) =>
+    j < 22 ? r : r.replace(/[pP]/g, (c) => (c === "p" ? "P" : "p")),
+  );
+
+type Facing = "front" | "back" | "side";
+
+const POSES: { rows: string[]; facing: Facing; breathe?: boolean }[] = [
+  { rows: FRONT, facing: "front" },
+  { rows: FRONT, facing: "front", breathe: true },
+  { rows: liftLeg(FRONT, 0), facing: "front" },
+  { rows: liftLeg(FRONT, 1), facing: "front" },
+  { rows: BACK, facing: "back" },
+  { rows: liftLeg(BACK, 0), facing: "back" },
+  { rows: liftLeg(BACK, 1), facing: "back" },
+  { rows: SIDE, facing: "side" },
+  { rows: SIDE_STRIDE, facing: "side" },
+  { rows: swapStride(SIDE_STRIDE), facing: "side" },
+];
+
+function drawPose(
+  b: Brush,
+  x: number,
+  y: number,
+  look: Look,
+  { rows, facing, breathe }: (typeof POSES)[number],
+) {
+  const colors: Record<string, string> = {
+    o: INK,
+    h: look.hair[0],
+    H: look.hair[1],
+    s: "#ffd5b0",
+    S: "#e8ad84",
+    w: "#ffffff",
+    e: "#241f38",
+    b: "#f5a08c",
+    j: look.top[0],
+    J: look.top[1],
+    l: look.neck ?? "#ffd5b0",
+    p: look.pants[0],
+    P: look.pants[1],
+    k: "#15131c",
+  };
+  b.shadow(x, y, 8);
+
+  const draw = (from: number, to: number, dy: number) => {
+    for (let j = from; j < to; j++)
+      for (let i = 0; i < 14; i++) {
+        const key = rows[j][i];
+        // 얼굴의 w 는 눈 흰자, 가슴의 w 는 카드
+        const color = key === "w" && j > 11 ? (look.badge ?? look.top[0]) : colors[key];
+        if (color) b.rect(x - 7 + i, y - 27 + j + dy, 1, 1, color);
+      }
+  };
+  draw(19, 28, 0);
+  const dy = breathe ? 1 : 0;
+  draw(0, 19, dy);
+  const top = y + dy;
+
+  if (look.longHair) {
+    const sides = facing === "side" ? [-7] : [-7, 5];
+    for (const s of sides) {
+      b.rect(x + s, top - 22, 2, 13, INK);
+      b.rect(x + s + (s < 0 ? 1 : 0), top - 22, 1, 12, look.hair[0]);
+    }
+    if (facing === "back") b.rect(x - 5, top - 18, 10, 8, look.hair[0]);
+  }
+  if (look.cap) {
+    b.rect(x - 6, top - 27, 12, 5, INK);
+    b.rect(x - 5, top - 26, 10, 3, look.cap);
+    b.rect(x - 7, top - 23, facing === "side" ? 16 : 14, 2, INK);
+    b.rect(x - 6, top - 23, facing === "side" ? 14 : 12, 1, look.cap);
+  }
+  if (look.coat) {
+    b.rect(x - 6, top - 9, 12, 6, INK);
+    b.rect(x - 5, top - 9, 10, 5, look.coat);
+    if (facing === "front") b.rect(x, top - 9, 1, 5, "#c9d3e0");
+  }
+  if (look.bag) {
+    b.rect(x + 6, top - 12, 6, 9, INK);
+    b.rect(x + 7, top - 11, 4, 7, look.bag);
+    b.rect(x + 8, top - 14, 2, 3, INK);
+  }
+}
+
+export function drawCharacterSheet(ctx: CanvasRenderingContext2D, look: Look) {
+  const b = new Brush(ctx);
+  POSES.forEach((pose, i) => drawPose(b, i * CHAR_W + FOOT_X, FOOT_Y, look, pose));
+}
+
+export const LOOKS = {
+  player: {
+    hair: ["#1d1a26", "#4a4560"],
+    top: ["#33303f", "#23202e"],
+    pants: ["#46587f", "#35456a"],
+    neck: "#2563eb",
+    badge: "#ffffff",
+  },
+  pharmacist: {
+    hair: ["#5b3524", "#8a563c"],
+    top: ["#f4f6fb", "#d5dce8"],
+    pants: ["#5d6f95", "#4a5a7c"],
+    neck: "#1d8f5a",
+    badge: "#1d8f5a",
+    coat: "#f4f6fb",
+  },
+  customerA: {
+    hair: ["#7b2f3a", "#b1525e"],
+    top: ["#f0b43c", "#cf932a"],
+    pants: ["#39486e", "#2d3a5a"],
+    longHair: true,
+  },
+  customerB: {
+    hair: ["#8f8a90", "#c2bdc4"],
+    top: ["#8a4f9e", "#6f3d80"],
+    pants: ["#5a5264", "#494252"],
+  },
+  customerC: {
+    hair: ["#2f4a3c", "#537a64"],
+    top: ["#5cc2b0", "#449a8b"],
+    pants: ["#3b4668", "#2e3752"],
+  },
+  customerD: {
+    hair: ["#3a2a20", "#6b4f3c"],
+    top: ["#e0604f", "#b84a3b"],
+    pants: ["#3f5a4a", "#33493c"],
+    neck: "#ffffff",
+    cap: "#e0604f",
+  },
+  printer: {
+    hair: ["#c98a3a", "#ecb863"],
+    top: ["#fff3dc", "#e0cfab"],
+    pants: ["#34435f", "#293650"],
+    neck: "#2563eb",
+    longHair: true,
+  },
+  repA: {
+    hair: ["#2e3a52", "#55688c"],
+    top: ["#4f86d9", "#396bb5"],
+    pants: ["#2d3248", "#23273a"],
+    neck: "#ffffff",
+    bag: "#8a5a34",
+  },
+  repB: {
+    hair: ["#4a2f22", "#7a5540"],
+    top: ["#4f86d9", "#396bb5"],
+    pants: ["#2d3248", "#23273a"],
+    neck: "#ffffff",
+    bag: "#8a5a34",
+  },
+  neighbor: {
+    hair: ["#b9b4ba", "#dedae0"],
+    top: ["#c96f8f", "#a85474"],
+    pants: ["#6b5f78", "#574d63"],
+  },
+} satisfies Record<string, Look>;
+
+export type LookId = keyof typeof LOOKS;
