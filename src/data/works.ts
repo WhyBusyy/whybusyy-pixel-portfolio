@@ -117,6 +117,7 @@ const ALL: Work[] = [
   },
   {
     id: "design",
+    proposed: true,
     place: "페인트 가게",
     title: "디자인 시스템 구현 및 전면 적용",
     period: "2026년 3월 ~ 10월",
@@ -244,6 +245,7 @@ const ALL: Work[] = [
   },
   {
     id: "testenv",
+    proposed: true,
     place: "연습실",
     title: "티켓별 테스트 환경 자동화",
     period: "2026년 7월",
