@@ -15,43 +15,55 @@ import {
   type LookId,
 } from "@/game/art/characters";
 import {
-  LANES,
-  LOWER,
+  FOOTPRINTS,
+  ORIGIN,
+  POLES,
+  POND,
+  ROWS,
+  STREET_H,
+  STREET_W,
+  WALK_AREA,
+} from "@/game/art/layout";
+import {
+  BLOCK_COLORS,
+  HERB_COLORS,
+  LABEL_SIZE,
   MACHINE_H,
   MACHINE_W,
   PROPS,
-  STREET_H,
-  STREET_W,
-  WALK_BOTTOM,
-  WALK_TOP,
+  SWATCH_COUNT,
+  drawBlock,
+  drawDrawerLabels,
+  drawHerb,
   drawMachine,
   drawProp,
-  drawStreet,
-  drawWires,
+  drawScreen,
+  drawSwatch,
   type Prop,
-} from "@/game/art/street";
+} from "@/game/art/props";
+import { SCREEN } from "@/game/art/buildings";
+import { drawStreet, drawWires } from "@/game/art/street";
 import { progress } from "@/game/progress";
+import { Stage } from "@/game/scenes/Stage";
 import { STORIES } from "@/game/scenes/stories";
 
 /** 화면 세로에 거리의 몇 칸이 보일지. 확대 배율은 정수로 맞춘다 */
 const VIEW_H = 190;
-const WALK_SPEED = 84;
+const WALK_SPEED = 110;
 const NPC_SPEED = 46;
+/** 이 거리 안에서 비켜 갈 수 있는 장애물이면 저절로 돌아간다 */
+const SIDESTEP = 18;
 const TALK_RADIUS = 38;
 /** 카메라가 주인공보다 위쪽(간판)을 더 보여 주는 정도 */
 const LOOK_UP = 27;
-const TITLE_CENTER = { x: 548, y: 200 };
-const BUS_VIEW = { x: 172, y: 111 };
+const TITLE_CENTER = { x: 690, y: 240 };
+const BUS_VIEW = { x: 160, y: 151 };
 const BUS_STOP_X = -24;
-const BUS_Y = 206;
-const SPAWN = { x: 172, y: 138 };
-const BENCH = { x: 418, y: 252 };
-/** 오락기 일곱 대의 발밑 x. 가운데 문 앞은 비워 둔다 */
-const MACHINE_X = [102, 124, 146, 168, 226, 248, 270];
-const MACHINE_Y = LOWER + 116;
-
-/** 문제를 풀었을 때 카메라가 비출 곳 */
-const LOOK_AT: Record<WorkId, number> = { matching: 300, cms: 412, editor: 600, qa: 690 };
+const BUS_Y = ROWS[0] + 206;
+const SPAWN = { x: 104, y: ROWS[0] + 140 };
+const BENCH = { x: 590, y: ROWS[0] + 252 };
+/** 오락기 여덟 대의 발밑 x. 가운데 문 앞은 비워 둔다 */
+const MACHINE_X = [102, 124, 146, 168, 218, 240, 262, 284];
 
 type Sprite = Phaser.GameObjects.Sprite;
 type MarkKind = "todo" | "done" | "info";
@@ -69,7 +81,7 @@ interface TalkSpot {
   talk: () => Omit<Talk, "target">;
 }
 
-interface WalkOptions {
+export interface WalkOptions {
   /** 끝까지 걸은 뒤 사라진다 */
   leave?: boolean;
   onArrive?: (step: number) => void;
@@ -91,6 +103,8 @@ export class StreetScene extends Phaser.Scene {
   private locked = false;
   /** 내린 뒤 자기소개를 하는 동안. 첫걸음을 떼면 끝난다 */
   private introducing = false;
+  /** 바로 전 프레임에 부딪힌 장애물 */
+  private bumped: Phaser.Geom.Rectangle | null = null;
   private spots: TalkSpot[] = [];
   private near: TalkSpot | null = null;
   private solveScenes = new Map<WorkId, () => void>();
@@ -106,7 +120,8 @@ export class StreetScene extends Phaser.Scene {
     this.add.image(0, 0, "street").setOrigin(0).setDepth(-1);
     this.add.image(0, 0, "wires").setOrigin(0).setDepth(1000);
 
-    this.physics.world.setBounds(4, WALK_TOP, STREET_W - 8, LOWER + WALK_BOTTOM - WALK_TOP);
+    const { left, top, right, bottom } = WALK_AREA;
+    this.physics.world.setBounds(left, top, right - left, bottom - top);
     this.walls = this.physics.add.staticGroup();
     this.placeBlocks();
     this.placeProps();
@@ -147,7 +162,7 @@ export class StreetScene extends Phaser.Scene {
 
   private createTextures() {
     this.bake("street", STREET_W, STREET_H, drawStreet);
-    this.bake("wires", STREET_W, 40, drawWires);
+    this.bake("wires", STREET_W, 90, drawWires);
     for (const prop of Object.values(PROPS) as Prop[])
       this.bake(prop.key, prop.w, prop.h, (ctx) => drawProp(ctx, prop));
     for (const id of Object.keys(LOOKS) as LookId[]) {
@@ -164,6 +179,19 @@ export class StreetScene extends Phaser.Scene {
         this.bake(`machine-${i}-${frame}`, MACHINE_W, MACHINE_H, (ctx) =>
           drawMachine(ctx, i, frame),
         );
+    for (let i = 0; i < SWATCH_COUNT; i++) {
+      this.bake(`swatch-old-${i}`, 18, 32, (ctx) => drawSwatch(ctx, i, false));
+      this.bake(`swatch-new-${i}`, 18, 32, (ctx) => drawSwatch(ctx, i, true));
+    }
+    BLOCK_COLORS.forEach((color, i) =>
+      this.bake(`block-${i}`, 16, 13, (ctx) => drawBlock(ctx, color)),
+    );
+    HERB_COLORS.forEach((color, i) =>
+      this.bake(`herb-${i}`, 16, 15, (ctx) => drawHerb(ctx, color)),
+    );
+    this.bake("drawer-labels", LABEL_SIZE.w, LABEL_SIZE.h, drawDrawerLabels);
+    for (const frame of [0, 1, 2] as const)
+      this.bake(`screen-${frame}`, SCREEN.w, SCREEN.h, (ctx) => drawScreen(ctx, frame));
   }
 
   private createAnimations() {
@@ -178,10 +206,12 @@ export class StreetScene extends Phaser.Scene {
       });
     };
     for (const id of Object.keys(LOOKS) as LookId[]) {
+      // 주인공은 이웃보다 빨리 걸으므로 발걸음도 빠르게 한다
+      const steps = id === "player" ? 10.5 : 8;
       make(id, "idle", [0, 0, 1, 1], 2.4);
-      make(id, "walk-front", [2, 0, 3, 0], 8);
-      make(id, "walk-back", [5, 4, 6, 4], 8);
-      make(id, "walk-side", [8, 7, 9, 7], 8);
+      make(id, "walk-front", [2, 0, 3, 0], steps);
+      make(id, "walk-back", [5, 4, 6, 4], steps);
+      make(id, "walk-side", [8, 7, 9, 7], steps);
     }
     make("player", "sit", [10, 10, 10, 10, 11, 11], 1.6);
   }
@@ -219,49 +249,83 @@ export class StreetScene extends Phaser.Scene {
     return sprite;
   }
 
-  /** 위쪽 길과 아래쪽 건물 사이. 골목 두 곳만 지나갈 수 있다 */
+  /** 건물과 연못만 막고, 나머지 잔디밭은 자유롭게 다닌다 */
   private placeBlocks() {
-    let x = 0;
-    for (const [laneX, laneW] of [...LANES, [STREET_W, 0]]) {
-      this.addWall(x, WALK_BOTTOM, laneX - x, LOWER + WALK_TOP - WALK_BOTTOM);
-      x = laneX + laneW;
+    for (const [place, [x, y, w, h]] of FOOTPRINTS) this.stage(place).wall(x, y, w, h);
+    // 둥근 연못은 가로로 얇은 조각을 쌓아 가장자리를 따라 걷게 한다
+    const r = POND.r + 5;
+    for (let dy = -24; dy < 24; dy += 8) {
+      const half = Math.sqrt(Math.max(0, r * r - (dy + 4) ** 2 * 4));
+      this.addWall(POND.x - half, POND.y + dy, half * 2, 8);
     }
   }
 
   private placeProps() {
+    const [row1, row2, row3] = ROWS;
     const solid = (prop: Prop, x: number, y: number) => this.placeProp(prop, x, y, true);
-    solid(PROPS.busStop, 22, 128);
-    solid(PROPS.bench, 54, 126);
-    solid(PROPS.potPink, 146, 112);
-    solid(PROPS.potGreen, 162, 110);
-    solid(PROPS.potYellow, 331, 112);
-    solid(PROPS.potWhite, 347, 110);
-    solid(PROPS.sign, 188, 116);
-    solid(PROPS.pole, 150, 146);
+    solid(PROPS.busStop, 22, row1 + 128);
+    solid(PROPS.bench, 54, row1 + 126);
+    for (const [x, y] of POLES) solid(PROPS.pole, x, y);
+    solid(PROPS.sign, 396, row1 + 116);
     solid(PROPS.bench, BENCH.x, BENCH.y);
-    for (const x of [116, 206, 296, 500, 584]) this.placeProp(PROPS.tree, x, 277);
-    for (const x of [314, 388]) this.placeProp(PROPS.tree, x, LOWER + 92);
-    for (const x of [60, 168, 300, 430, 560, 690]) this.placeProp(PROPS.tree, x, LOWER + 284);
-    solid(PROPS.board, 350, LOWER + 114);
-    solid(PROPS.potPink, 412, LOWER + 111);
-    solid(PROPS.potWhite, 600, LOWER + 111);
-    solid(PROPS.table, 452, LOWER + 130);
-    solid(PROPS.table, 586, LOWER + 130);
-    solid(PROPS.pole, 618, LOWER + 146);
+    solid(PROPS.bench, 826, row2 + 124);
+    solid(PROPS.bench, 986, row2 + 124);
+    solid(PROPS.board, 240, row2 + 114);
+    solid(PROPS.table, 472, row2 + 130);
+    solid(PROPS.table, 606, row2 + 130);
+
+    for (const [prop, x, y] of [
+      [PROPS.potGreen, 346, row1 + 111],
+      [PROPS.potYellow, 548, row1 + 112],
+      [PROPS.potPink, 846, row1 + 112],
+      [PROPS.potWhite, 1084, row1 + 112],
+      [PROPS.potYellow, 1118, row1 + 112],
+      [PROPS.potPink, 432, row2 + 111],
+      [PROPS.potWhite, 620, row2 + 111],
+      [PROPS.potGreen, 1084, row2 + 111],
+      [PROPS.potWhite, 462, row3 + 112],
+      [PROPS.potPink, 680, row3 + 112],
+      [PROPS.potGreen, 1002, row3 + 112],
+      [PROPS.potYellow, 1030, row3 + 112],
+    ] as const)
+      this.placeProp(prop, x, y);
+
+    // 나무는 화단과 빈터에 흩어 심는다
+    const trees: [number, number][] = [
+      [1094, row1 + 90],
+      [28, row1 + 280], [112, row1 + 290], [204, row1 + 278], [286, row1 + 288],
+      [424, row1 + 280], [520, row1 + 292], [640, row1 + 279], [786, row1 + 290],
+      [866, row1 + 279], [968, row1 + 288], [1096, row1 + 280], [1188, row1 + 292], [1252, row1 + 278],
+      [178, row2 + 86], [304, row2 + 92], [660, row2 + 50], [836, row2 + 98], [984, row2 + 90],
+      [20, row2 + 288], [152, row2 + 280], [268, row2 + 290], [384, row2 + 279], [476, row2 + 290],
+      [600, row2 + 280], [690, row2 + 290], [820, row2 + 278], [1024, row2 + 284], [1254, row2 + 290],
+      [20, row3 + 90], [134, row3 + 96], [692, row3 + 92],
+      [810, row3 + 92], [1016, row3 + 88], [1238, row3 + 92],
+      [60, row3 + 288], [170, row3 + 300], [300, row3 + 286], [420, row3 + 302], [540, row3 + 288],
+      [664, row3 + 300], [780, row3 + 286], [900, row3 + 302], [1020, row3 + 288], [1140, row3 + 300],
+      [1236, row3 + 286],
+    ];
+    for (const [x, y] of trees) solid(PROPS.tree, x, y);
+  }
+
+  private stage(place: keyof typeof ORIGIN) {
+    return new Stage(this, ...ORIGIN[place]);
   }
 
   private placeStories() {
     for (const { id } of WORKS) {
       const story = STORIES[id];
+      const stage = this.stage(id);
       const solved = progress.has(id);
-      this.solveScenes.set(id, story.setup(this, solved));
+      const [x, y] = [stage.x(story.x), stage.y(story.y)];
+      this.solveScenes.set(id, story.setup(stage, solved));
       this.spots.push({
         target: { panel: "work", tab: id },
-        x: story.x,
-        y: story.y,
+        x,
+        y,
         radius: TALK_RADIUS,
-        stand: story.stand,
-        mark: this.mark(story.x, story.y - 32, solved ? "done" : "todo"),
+        stand: [stage.x(story.stand[0]), stage.y(story.stand[1])],
+        mark: this.mark(x, y - 32, solved ? "done" : "todo"),
         talk: () =>
           progress.has(id)
             ? { ...story.after, action: "다시 보기" }
@@ -271,20 +335,19 @@ export class StreetScene extends Phaser.Scene {
   }
 
   private placeArcade() {
+    const stage = this.stage("arcade");
+    stage.person("gamer", 193, 132);
     const screens = SIDE_PROJECTS.map((project, i) => {
       const x = MACHINE_X[i];
-      const image = this.add
-        .image(x, MACHINE_Y, `machine-${i}-0`)
-        .setOrigin(0.5, 1)
-        .setDepth(MACHINE_Y);
-      this.addWall(x - MACHINE_W / 2, MACHINE_Y - 8, MACHINE_W, 8);
+      const image = stage.picture(`machine-${i}-0`, x, 116);
+      stage.wall(x - MACHINE_W / 2, 108, MACHINE_W, 8);
       this.spots.push({
         target: { panel: "side", tab: project.id },
-        x,
-        y: MACHINE_Y,
+        x: stage.x(x),
+        y: stage.y(116),
         radius: 24,
         lift: 6,
-        stand: [x, MACHINE_Y + 14],
+        stand: [stage.x(x), stage.y(130)],
         talk: () => ({ speaker: project.category, text: project.title, action: "살펴보기" }),
       });
       return image;
@@ -301,44 +364,99 @@ export class StreetScene extends Phaser.Scene {
   }
 
   private placeOthers() {
-    this.person("neighbor", 56, 122).setDepth(127);
-    this.person("gamer", 292, LOWER + 124);
-    this.person("barista", 520, LOWER + 120);
-    this.spots.push(
-      {
-        target: { panel: "oss" },
-        x: 350,
-        y: LOWER + 116,
-        radius: 34,
-        lift: 28,
-        stand: [350, LOWER + 130],
-        mark: this.mark(350, LOWER + 60, "info"),
-        talk: () => ({
-          speaker: "게시판",
-          text: "오픈소스에 보탠 코드 두 건이 붙어 있어요.",
-          action: "읽어 보기",
-        }),
-      },
-      {
-        target: { panel: "about" },
-        x: 520,
-        y: LOWER + 120,
+    const info = (
+      target: Target,
+      [x, y]: [number, number],
+      stand: [number, number],
+      talk: Omit<Talk, "target">,
+      options: { radius?: number; lift?: number } = {},
+    ) =>
+      this.spots.push({
+        target,
+        x,
+        y,
         radius: TALK_RADIUS,
-        stand: [506, LOWER + 144],
-        mark: this.mark(520, LOWER + 88, "info"),
-        talk: () => ({
-          speaker: "카페 주인",
-          text: "어서 오세요. 이 골목을 만든 사람이 궁금해서 오셨죠?",
-          action: "이야기 듣기",
-        }),
+        stand,
+        mark: this.mark(x, y - 32 - (options.lift ?? 0), "info"),
+        talk: () => talk,
+        ...options,
+      });
+
+    const cafe = this.stage("cafe");
+    cafe.person("barista", 520, 120);
+    info({ panel: "about" }, [cafe.x(520), cafe.y(120)], [cafe.x(506), cafe.y(144)], {
+      speaker: "카페 주인",
+      text: "어서 오세요. 이 골목을 만든 사람이 궁금해서 오셨죠?",
+      action: "이야기 듣기",
+    });
+
+    const stall = this.stage("stall");
+    stall.person("stallOwner", 104, 120);
+    info(
+      { panel: "about", tab: "beyond" },
+      [stall.x(104), stall.y(120)],
+      [stall.x(92), stall.y(144)],
+      {
+        speaker: "포장마차 주인",
+        text: "그 친구, 개발 말고도 이것저것 해 봤다던데요.",
+        action: "더 듣기",
       },
     );
 
-    // 아래쪽 길을 오가는 이웃
-    const stroller = this.person("customerC", 120, LOWER + 246);
-    const stroll = () =>
-      this.walk(stroller, [[640, LOWER + 246], [120, LOWER + 246]], { onDone: stroll });
-    if (!reducedMotion()) stroll();
+    const board = this.stage("board");
+    info(
+      { panel: "oss" },
+      [board.x(0), board.y(116)],
+      [board.x(0), board.y(130)],
+      {
+        speaker: "게시판",
+        text: "오픈소스에 보탠 코드 두 건이 붙어 있어요.",
+        action: "읽어 보기",
+      },
+      { radius: 34, lift: 28 },
+    );
+
+    this.person("neighbor", 56, ROWS[0] + 122).setDepth(ROWS[0] + 127);
+    if (!reducedMotion()) this.bringToLife();
+  }
+
+  /** 오가는 이웃과 차, 연못의 오리 */
+  private bringToLife() {
+    const stroll = (id: LookId, y: number, from: number, to: number) => {
+      const person = this.person(id, from, y);
+      const go = () => this.walk(person, [[to, y], [from, y]], { onDone: go });
+      go();
+    };
+    stroll("customerC", ROWS[1] + 246, 120, 960);
+    stroll("repA", ROWS[2] + 248, 1180, 320);
+    stroll("visitorC", ROWS[0] + 246, 1200, 720);
+
+    const drive = (prop: Prop, y: number, delay: number) => {
+      const car = this.placeProp(prop, -80, y);
+      this.tweens.add({
+        targets: car,
+        x: STREET_W + 80,
+        delay,
+        duration: 11000,
+        repeat: -1,
+        repeatDelay: 9000,
+      });
+    };
+    drive(PROPS.carYellow, ROWS[1] + 182, 4000);
+
+    [-18, 16].forEach((dx, i) => {
+      const duck = this.placeProp(PROPS.duck, POND.x + dx, POND.y + 4 + i * 8);
+      this.tweens.add({
+        targets: duck,
+        x: duck.x + (i ? -26 : 26),
+        duration: 5200 + i * 900,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+        onYoyo: () => duck.setFlipX(!i),
+        onRepeat: () => duck.setFlipX(!!i),
+      });
+    });
   }
 
   /** 머리 위 표시: 풀 문제(느낌표) · 해결(체크) · 정보(i) */
@@ -376,8 +494,11 @@ export class StreetScene extends Phaser.Scene {
       .setCollideWorldBounds(true)
       .setVisible(false);
     // 발 부분만 부딪힌다
-    this.player.body?.setSize(10, 4).setOffset(FOOT_X - 5, FOOT_Y - 4);
-    this.physics.add.collider(this.player, this.walls);
+    this.player.body?.setSize(8, 4).setOffset(FOOT_X - 4, FOOT_Y - 4);
+    this.physics.add.collider(this.player, this.walls, (_, wall) => {
+      const { x, y, width, height } = (wall as Phaser.GameObjects.Zone).getBounds();
+      this.bumped = new Phaser.Geom.Rectangle(x, y, width, height);
+    });
 
     // 첫 화면에서는 벤치에 앉아 커피를 마신다
     this.sitter = this.add
@@ -465,7 +586,7 @@ export class StreetScene extends Phaser.Scene {
         {
           x: STREET_W + 40,
           delay: 900,
-          duration: 4600,
+          duration: 6200,
           ease: "Cubic.easeIn",
           onStart: () => this.arrive(),
         },
@@ -501,10 +622,42 @@ export class StreetScene extends Phaser.Scene {
     }
     if (this.introducing) this.hideTalk();
     const speed = length > 1 ? WALK_SPEED / length : WALK_SPEED;
-    this.player.setVelocity(x * speed, y * speed);
+    const [sideX, sideY] = this.sidestep(x, y);
+    this.player.setVelocity(x * speed + sideX, y * speed + sideY);
     this.facing = Math.abs(x) >= Math.abs(y) ? "side" : y > 0 ? "front" : "back";
     this.player.setFlipX(this.facing === "side" && x < 0);
     this.player.play(`player-walk-${this.facing}`, true);
+  }
+
+  /** 작은 장애물에 막히면 비어 있는 가까운 쪽으로 비켜 걷는다 */
+  private sidestep(x: number, y: number): [number, number] {
+    const wall = this.bumped;
+    const body = this.player.body;
+    this.bumped = null;
+    if (!wall || !body) return [0, 0];
+    const horizontal = Math.abs(x) > Math.abs(y);
+    const ahead = 4 * Math.sign(horizontal ? x : y);
+    const options = horizontal
+      ? [wall.top - body.bottom, wall.bottom - body.top]
+      : [wall.left - body.right, wall.right - body.left];
+    const open = options
+      .filter((d) => Math.abs(d) <= SIDESTEP)
+      .sort((a, b) => Math.abs(a) - Math.abs(b))
+      .find((d) => {
+        const shift = d + Math.sign(d);
+        const [dx, dy] = horizontal ? [ahead, shift] : [shift, ahead];
+        return !this.physics.overlapRect(
+          body.x + dx,
+          body.y + dy,
+          body.width,
+          body.height,
+          false,
+          true,
+        ).length;
+      });
+    if (!open) return [0, 0];
+    const push = WALK_SPEED * Math.sign(open);
+    return horizontal ? [0, push] : [push, 0];
   }
 
   private updateTalk() {
@@ -625,23 +778,25 @@ export class StreetScene extends Phaser.Scene {
     // 바뀐 대사로 다시 말을 걸게 한다
     this.hideTalk();
     const story = STORIES[id];
+    const stage = this.stage(id);
     const spot = this.spots.find((s) => s.target.tab === id);
     if (spot?.mark) {
       this.tweens.killTweensOf(spot.mark);
       spot.mark.destroy();
-      spot.mark = this.mark(story.x, story.y - 32, "done");
+      spot.mark = this.mark(stage.x(story.x), stage.y(story.y) - 32, "done");
     }
-    this.spark(story.x, story.y - 36, [0xffcf3f, 0x22a565, 0xffffff], 24);
-    this.lookAt(LOOK_AT[id]);
+    stage.spark(story.x, story.y - 36, [0xffcf3f, 0x22a565, 0xffffff], 24);
+    this.lookAt(stage.x(story.look[0]), story.look[1]);
     // 카메라가 도착한 뒤에 움직이기 시작한다
     this.time.delayedCall(700, () => this.solveScenes.get(id)?.());
   }
 
   /** 바뀌는 장면이 화면에 들어오게 카메라만 잠깐 옮겼다가 돌아온다 */
-  private lookAt(x: number) {
+  private lookAt(x: number, lift: number) {
     this.tweens.add({
       targets: this.cameras.main.followOffset,
       x: this.player.x - x,
+      y: LOOK_UP + lift,
       duration: 700,
       hold: 3600,
       yoyo: true,
@@ -653,7 +808,13 @@ export class StreetScene extends Phaser.Scene {
     const id = sprite.texture.key;
     const next = points[step];
     if (!next) {
-      if (options.leave) sprite.destroy();
+      if (options.leave)
+        this.tweens.add({
+          targets: sprite,
+          alpha: 0,
+          duration: 400,
+          onComplete: () => sprite.destroy(),
+        });
       else sprite.setFlipX(false).play(`${id}-idle`);
       options.onDone?.();
       return;

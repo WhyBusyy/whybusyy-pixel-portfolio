@@ -14,10 +14,11 @@ import {
   SKILLS,
 } from "@/data/about";
 import { ABOUT_TABS, PLACES, type Target } from "@/data/panels";
+import { byLatest } from "@/data/period";
 import { TRACKS, projectUrl } from "@/data/projects";
 import { OSS_CONTRIBUTIONS, SIDE_PROJECTS } from "@/data/side";
 import { WORKS, isWorkId, type WorkId } from "@/data/works";
-import { STREET_H, STREET_W } from "@/game/art/street";
+import { STREET_H, STREET_W } from "@/game/art/layout";
 
 interface Props {
   target: Target;
@@ -43,7 +44,7 @@ function WorkPanel({ target, solved, onOpen, onSolve, onClose }: Props) {
   return (
     <PanelShell
       title={work.title}
-      subtitle={`${work.place} · ${work.period} · 직접 기획`}
+      subtitle={[work.place, work.period, work.proposed && "직접 기획"].filter(Boolean).join(" · ")}
       face={FACE}
       tabs={WORKS.map((w) => ({
         id: w.id,
@@ -60,7 +61,7 @@ function WorkPanel({ target, solved, onOpen, onSolve, onClose }: Props) {
               해결하기
             </button>
           )}
-          <OutLink href={projectUrl(work.slug)}>전체 과정 읽기</OutLink>
+          {work.slug && <OutLink href={projectUrl(work.slug)}>전체 과정 읽기</OutLink>}
         </>
       }
     >
@@ -89,30 +90,33 @@ function SidePanel({ target, onOpen, onClose }: Props) {
       title={project.title}
       subtitle={`오락실 · ${project.category}`}
       color="pink"
+      gallery
       tabs={SIDE_PROJECTS.map((p) => ({ id: p.id, label: p.title }))}
       tab={project.id}
       onSelect={(tab) => onOpen({ panel: "side", tab })}
       onClose={onClose}
-      actions={
-        project.links.length > 0 &&
-        project.links.map((l) => (
-          <OutLink key={l.url} href={l.url}>
-            {l.label}
-          </OutLink>
-        ))
-      }
     >
-      <div className="side-screen" data-portrait={project.portrait}>
+      <div className="side-screen">
         <Image
           key={project.id}
-          src={project.image}
+          {...project.image}
           alt={`${project.title} 화면`}
-          fill
-          sizes="(min-width: 900px) 780px, 100vw"
+          sizes="(min-width: 900px) 1040px, 100vw"
         />
       </div>
-      <p>{project.description}</p>
-      <p className="muted">{project.stack}</p>
+      <div className="side-text">
+        <p>{project.description}</p>
+        <p className="muted">{project.stack}</p>
+        {project.links.length > 0 && (
+          <div className="links">
+            {project.links.map((l) => (
+              <OutLink key={l.url} href={l.url}>
+                {l.label}
+              </OutLink>
+            ))}
+          </div>
+        )}
+      </div>
     </PanelShell>
   );
 }
@@ -168,12 +172,6 @@ function AboutPanel({ target, onOpen, onClose }: Props) {
               </div>
             ))}
           </dl>
-          <h3>개발 밖에서는</h3>
-          <ul className="plain">
-            {BEYOND_CODE.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
         </>
       )}
       {tab.id === "how" &&
@@ -210,6 +208,13 @@ function AboutPanel({ target, onOpen, onClose }: Props) {
           </dl>
         </>
       )}
+      {tab.id === "beyond" &&
+        BEYOND_CODE.map((b) => (
+          <section key={b.title}>
+            <h3>{b.title}</h3>
+            <p>{b.text}</p>
+          </section>
+        ))}
       {tab.id === "contact" && (
         <>
           <p>함께 풀 문제가 있다면 편하게 연락 주세요.</p>
@@ -239,7 +244,7 @@ function ProjectsPanel({ onClose }: Props) {
         <section key={track.label}>
           <h3>{track.label}</h3>
           <ul className="projects">
-            {track.items.map((item) => (
+            {[...track.items].sort(byLatest).map((item) => (
               <li key={item.title}>
                 {item.slug ? (
                   <a href={projectUrl(item.slug)} target="_blank" rel="noopener noreferrer">
@@ -260,20 +265,16 @@ function ProjectsPanel({ onClose }: Props) {
 
 const MAKING = [
   {
-    title: "그림은 모두 코드로 그립니다",
-    text: "건물과 사람, 버스까지 이미지 파일 없이 캔버스에 점을 찍어 만듭니다. 색 하나만 바꿔도 새 이웃이 생깁니다.",
+    title: "그래픽은 모두 코드로 그렸습니다",
+    text: "건물과 캐릭터, 버스까지 이미지 파일 없이 Canvas API로 그렸습니다. 팔레트만 바꾸면 새로운 캐릭터를 추가할 수 있습니다.",
   },
   {
-    title: "게임과 화면을 나눴습니다",
-    text: "걷기와 충돌은 Phaser 4가, 메뉴와 정보 창은 React 19와 Next.js 16이 맡습니다. 글은 모두 일반 웹 요소라서 복사할 수 있고 화면 낭독기로도 읽힙니다.",
+    title: "게임과 UI를 분리했습니다",
+    text: "이동과 충돌 처리는 Phaser 4로, 메뉴와 정보 창은 React 19와 Next.js 16으로 구현했습니다. 텍스트는 모두 DOM 요소라 복사할 수 있고 스크린 리더로도 읽을 수 있습니다.",
   },
   {
-    title: "글꼴은 쓰는 글자만 담았습니다",
-    text: "Galmuri 글꼴 네 종류에서 필요한 글자만 남겨 1.4MB를 52KB로 줄였습니다.",
-  },
-  {
-    title: "기록은 이 브라우저에만 남습니다",
-    text: "어떤 문제를 풀었는지는 서버로 보내지 않습니다. 다시 찾아오면 바뀐 동네가 그대로 있습니다.",
+    title: "폰트는 서브셋으로 줄였습니다",
+    text: "Galmuri 폰트 네 종류에서 필요한 글자만 추출해 1.4MB를 53KB로 줄였습니다.",
   },
 ];
 
@@ -281,7 +282,7 @@ function MakingPanel({ onClose }: Props) {
   return (
     <PanelShell
       title="만든 방법"
-      subtitle="이 골목은 이렇게 움직입니다"
+      subtitle="픽셀 골목을 어떻게 만들었는지 소개합니다"
       color="ink"
       onClose={onClose}
       actions={
@@ -299,6 +300,10 @@ function MakingPanel({ onClose }: Props) {
 }
 
 function MapPanel({ solved, onWarp, onClose }: Props) {
+  const places = PLACES.map((p) => ({
+    ...p,
+    state: !isWorkId(p.target.tab) ? "info" : solved.includes(p.target.tab) ? "done" : "todo",
+  }));
   return (
     <PanelShell
       title="골목 지도"
@@ -308,40 +313,45 @@ function MapPanel({ solved, onWarp, onClose }: Props) {
     >
       <div className="map">
         <StreetMap />
-        {PLACES.map((p) => {
-          const state = !isWorkId(p.target.tab)
-            ? "info"
-            : solved.includes(p.target.tab)
-              ? "done"
-              : "todo";
-          return (
-            <button
-              key={p.name}
-              type="button"
-              data-state={state}
-              data-above={p.above}
-              style={
-                {
-                  "--x": `${(p.x / STREET_W) * 100}%`,
-                  "--y": `${(p.y / STREET_H) * 100}%`,
-                } as CSSProperties
-              }
-              onClick={() => onWarp(p.target)}
-            >
-              <span className="map-dot" aria-hidden="true" />
-              <span className="map-name">
-                {p.name}
-                <small>{p.topic}</small>
-              </span>
-            </button>
-          );
-        })}
+        {places.map((p) => (
+          <button
+            key={p.name}
+            type="button"
+            aria-label={`${p.name}, ${p.topic}`}
+            data-state={p.state}
+            data-above={p.above}
+            style={
+              {
+                "--x": `${(p.x / STREET_W) * 100}%`,
+                "--y": `${(p.y / STREET_H) * 100}%`,
+              } as CSSProperties
+            }
+            onClick={() => onWarp(p.target)}
+          >
+            <span className="map-dot" aria-hidden="true" />
+            <span className="map-name">
+              {p.name}
+              <small>{p.topic}</small>
+            </span>
+          </button>
+        ))}
       </div>
       <p className="legend">
         <span data-state="todo">풀 문제</span>
         <span data-state="done">해결함</span>
         <span data-state="info">정보</span>
       </p>
+      {/* 좁은 화면에서는 지도 위 이름표 대신 목록으로 고른다 */}
+      <ul className="map-list">
+        {places.map((p) => (
+          <li key={p.name}>
+            <button type="button" data-state={p.state} onClick={() => onWarp(p.target)}>
+              {p.name}
+              <small>{p.topic}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
     </PanelShell>
   );
 }

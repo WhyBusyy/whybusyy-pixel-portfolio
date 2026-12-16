@@ -250,10 +250,10 @@ body {
 .hud-hint {
   position: fixed;
   left: 50%;
-  bottom: 148px;
+  bottom: 20px;
   z-index: 16;
   transform: translateX(-50%);
-  padding: 8px 16px;
+  padding: 10px 18px 12px;
   background: var(--ink);
   color: #fff;
   white-space: nowrap;
@@ -274,9 +274,39 @@ body {
   text-align: center;
   font-size: 16px;
   line-height: 1.3;
+  cursor: pointer;
+}
+.hud-map:hover {
+  background: #c3cada;
+}
+.hud-map:focus-visible {
+  outline: 4px solid var(--yellow);
+  outline-offset: 2px;
+}
+/* 누를 수 있다는 것을 마우스를 올렸을 때 알려 준다 */
+.hud-map-open {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(31 27 46 / 0.62);
+  color: #fff;
+  font-size: 18px;
+  opacity: 0;
+}
+.hud-map:hover .hud-map-open,
+.hud-map:focus-visible .hud-map-open {
+  opacity: 1;
+}
+.hud-map-label {
+  display: none;
+}
+.hud-map-count {
+  display: block;
 }
 .hud-map-street {
   position: relative;
+  display: block;
   margin-bottom: 8px;
   overflow: hidden;
   border: 4px solid var(--ink);
@@ -305,7 +335,8 @@ body {
   position: absolute;
   left: var(--box, -70px);
   bottom: 14px;
-  width: 466px;
+  width: max-content;
+  max-width: min(466px, calc(100vw - 24px));
   padding: 12px 18px 14px;
   border: 4px solid var(--ink);
   background: #fff;
@@ -333,19 +364,48 @@ body {
 .talk-action {
   position: fixed;
   left: 50%;
-  bottom: 148px;
+  bottom: 20px;
   z-index: 16;
   transform: translateX(-50%);
 }
 .talk-action:active {
   transform: translate(-50%, 2px);
 }
-.talk-action kbd {
-  padding: 0 6px;
-  background: var(--ink);
-  color: #fff;
+/* ─── 키보드 키 ─── */
+.key {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--ink);
+  background: #fff;
+  box-shadow: inset 0 -4px 0 #b9bfcc, 0 0 0 1px rgb(255 255 255 / 0.35);
+  color: var(--ink);
   font: inherit;
   font-size: 16px;
+  line-height: 1;
+  padding-bottom: 4px;
+}
+.key[data-wide="true"] {
+  width: 84px;
+}
+.key-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  gap: 3px;
+}
+/* 첫 키만 실제 키보드처럼 가운데 위에 놓고 나머지는 아랫줄에 둔다 */
+.key-pad .key {
+  grid-row: 2;
+}
+.key-pad .key:first-child {
+  grid-area: 1 / 2;
+}
+
+.hint-keys {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 /* ─── 정보 창 ─── */
@@ -519,19 +579,50 @@ body {
   line-height: 1.4;
 }
 
+/* 오락실: 그림이 16:10 으로 창을 채우게 폭을 화면 높이에 맞춘다. 탭을 바꿔도 크기는 그대로다 */
+.panel[data-gallery="true"] {
+  width: min(calc(100vw - 32px), 1500px, calc((100dvh - 264px) * 1.6 + 420px));
+}
+.panel[data-gallery="true"] .panel-box {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.panel[data-gallery="true"] .panel-tabs {
+  grid-row: auto;
+  flex-direction: row;
+  border-right: 0;
+  border-bottom: 4px solid var(--ink);
+}
+.panel[data-gallery="true"] .panel-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 24px;
+  padding: 24px;
+}
 .side-screen {
   position: relative;
-  height: 280px;
+  /* 테두리를 뺀 안쪽이 정확히 16:10 이 되게 한다 */
+  box-sizing: content-box;
+  aspect-ratio: 16 / 10;
   border: 4px solid var(--ink);
   background: #dcd6cc;
 }
+/* 비율이 다른 그림도 자르지 않고 자리 안에 맞춘다 */
 .side-screen img {
-  object-fit: cover;
-  object-position: top;
-}
-.side-screen[data-portrait="true"] img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  padding: 8px;
+}
+.side-text {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.side-text .links {
+  margin-top: auto;
+  gap: 10px;
 }
 
 .notes {
@@ -623,7 +714,7 @@ body {
 .map {
   position: relative;
   align-self: center;
-  width: min(100%, calc((100dvh - 250px) * 1.267));
+  width: min(100%, calc((100dvh - 236px) * 1.333));
   border: 4px solid var(--ink);
 }
 .map canvas {
@@ -641,6 +732,9 @@ body {
   gap: 4px;
   transform: translate(-50%, -50%);
   cursor: pointer;
+}
+.map button[data-above="true"] {
+  flex-direction: column-reverse;
 }
 [data-state="todo"] {
   --state: var(--yellow);
@@ -678,6 +772,26 @@ body {
 .map button:hover small,
 .map button:focus-visible small {
   color: inherit;
+}
+.map-list {
+  display: none;
+}
+.map-list button {
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-left: 12px solid var(--state);
+  outline: 0;
+  background: #fff;
+  text-align: left;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.map-list small {
+  display: block;
+  color: #5d5870;
+  font-size: 16px;
 }
 .legend [data-state] {
   display: flex;
@@ -720,7 +834,7 @@ body {
     border-radius: 50%;
     background: #fff;
   }
-  .talk-action kbd,
+  .talk-action .key,
   .hint-keys {
     display: none;
   }
@@ -794,13 +908,28 @@ body {
   .hud-map-street {
     display: none;
   }
-  .hud-map p {
+  .hud-map:hover {
+    background: none;
+  }
+  .hud-map-count {
     display: flex;
     align-items: center;
+    gap: 10px;
     min-height: 48px;
-    padding: 0 12px;
+    padding: 0 12px 0 0;
+    border: 4px solid var(--ink);
     background: var(--ink);
     color: #fff;
+  }
+  /* 작은 지도를 숨기는 좁은 화면에서는 글자로 지도 버튼임을 알린다 */
+  .hud-map-label {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    padding: 0 12px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 18px;
   }
   .hud-hint {
     bottom: 258px;
@@ -811,8 +940,6 @@ body {
   }
   .talk-box {
     position: static;
-    width: auto;
-    max-width: 520px;
     margin: 0 auto;
     padding: 10px 14px 14px;
     font-size: 18px;
@@ -888,8 +1015,22 @@ body {
     font-size: 20px;
     white-space: nowrap;
   }
+  .panel[data-gallery="true"] .panel-box {
+    height: min(calc(100dvh - 44px), 740px);
+  }
+  .panel[data-gallery="true"] .panel-content {
+    display: flex;
+    padding: 0 0 16px;
+  }
   .side-screen {
-    height: 190px;
+    border-width: 0 0 4px;
+  }
+  .side-text {
+    flex: 1 0 auto;
+    padding: 0 16px;
+  }
+  .side-text .links .px-btn {
+    flex: 1;
   }
   .skills div {
     grid-template-columns: 1fr;
@@ -898,16 +1039,13 @@ body {
   .mail {
     font-size: 22px;
   }
-  /* 좁은 지도에서는 이름표가 겹치므로 장소 이름만 남긴다 */
   .map-name {
-    padding: 2px 5px;
-    font-size: 16px;
-  }
-  .map-name small {
     display: none;
   }
-  .map button[data-above="true"] {
-    flex-direction: column-reverse;
+  .map-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   .map-dot {
     width: 16px;

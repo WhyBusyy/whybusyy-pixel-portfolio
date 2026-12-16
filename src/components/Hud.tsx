@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Key from "@/components/Key";
 import StreetMap from "@/components/StreetMap";
 import type { Target } from "@/data/panels";
 import { SIDE_PROJECTS } from "@/data/side";
-import { WORKS, type WorkId } from "@/data/works";
+import { WORKS, nextWork, type WorkId } from "@/data/works";
 import { eventBus } from "@/game/EventBus";
 
 export default function Hud({ solved }: { solved: readonly WorkId[] }) {
@@ -25,7 +26,7 @@ export default function Hud({ solved }: { solved: readonly WorkId[] }) {
   }, []);
 
   // 아직 안 푼 문제부터 안내한다
-  const next = WORKS.find((w) => !solved.includes(w.id)) ?? WORKS[0];
+  const next = nextWork(solved);
   const menu: { label: string; target: Target }[] = [
     { label: "대표 작업", target: { panel: "work", tab: next.id } },
     { label: "전체 프로젝트", target: { panel: "projects" } },
@@ -35,7 +36,6 @@ export default function Hud({ solved }: { solved: readonly WorkId[] }) {
     { label: "연락", target: { panel: "about", tab: "contact" } },
   ];
   const tools: { label: string; target: Target }[] = [
-    { label: "지도", target: { panel: "map" } },
     { label: "만든 방법", target: { panel: "making" } },
   ];
 
@@ -81,19 +81,44 @@ export default function Hud({ solved }: { solved: readonly WorkId[] }) {
         </nav>
       </div>
 
-      <div className="hud-map">
-        <div className="hud-map-street">
+      <button
+        type="button"
+        className="hud-map"
+        aria-label={`지도 크게 보기. 해결한 문제 ${solved.length} / ${WORKS.length}`}
+        onClick={(e) => {
+          e.currentTarget.blur();
+          eventBus.emit("player:warp", { panel: "map" });
+        }}
+      >
+        <span className="hud-map-street">
           <StreetMap />
           <span ref={dotRef} className="hud-map-dot" />
-        </div>
-        <p>
+          <span className="hud-map-open">크게 보기</span>
+        </span>
+        <span className="hud-map-count">
+          <span className="hud-map-label">지도</span>
           해결한 문제 {solved.length} / {WORKS.length}
-        </p>
-      </div>
+        </span>
+      </button>
 
       {!walked && (
         <p className="hud-hint">
-          <span className="hint-keys">방향키나 WASD로 걸어 보세요</span>
+          <span className="hint-keys">
+            <span className="key-pad">
+              <Key>W</Key>
+              <Key>A</Key>
+              <Key>S</Key>
+              <Key>D</Key>
+            </span>
+            또는
+            <span className="key-pad">
+              <Key>↑</Key>
+              <Key>←</Key>
+              <Key>↓</Key>
+              <Key>→</Key>
+            </span>
+            로 걸어 보세요
+          </span>
           <span className="hint-touch">왼쪽 조이스틱으로 걸어 보세요</span>
         </p>
       )}

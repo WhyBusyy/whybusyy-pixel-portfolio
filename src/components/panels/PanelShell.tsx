@@ -19,6 +19,8 @@ interface Props {
   onClose: () => void;
   children: ReactNode;
   actions?: ReactNode;
+  /** 탭을 위로 올리고 창을 넓혀 그림을 크게 보여 준다 */
+  gallery?: boolean;
 }
 
 /** 정보 창 틀. ESC 와 바깥 누르기는 dialog 가 처리한다 */
@@ -33,6 +35,7 @@ export default function PanelShell({
   onClose,
   children,
   actions,
+  gallery = false,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -52,6 +55,7 @@ export default function PanelShell({
     <dialog
       ref={dialogRef}
       className="panel"
+      data-gallery={gallery}
       aria-labelledby="panel-title"
       onCancel={(e) => {
         e.preventDefault();
