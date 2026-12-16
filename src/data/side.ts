@@ -1,0 +1,117 @@
+/** 사이드 프로젝트 7개와 병합된 오픈소스 기여. 내용은 portfolio.whybusyy.com 기준 */
+export interface SideProject {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  stack: string;
+  image: string;
+  /** 세로 화면 그림은 잘리지 않게 전체를 보여 준다 */
+  portrait?: boolean;
+  links: { label: string; url: string }[];
+}
+
+export const SIDE_PROJECTS: SideProject[] = [
+  {
+    id: "type",
+    title: "개발자의 타자 연습",
+    category: "웹 서비스",
+    description:
+      "개발 용어를 치면 그 개념이 그림으로 움직이는 타자 연습 사이트입니다. 자료구조부터 보안까지 용어 140개를 한글과 영어로 칠 수 있습니다. 한글 입력은 자모 단위로 맞았는지 가립니다.",
+    stack: "Svelte 5 · Vite · Cloudflare Workers · Playwright",
+    image: "/side/whybusyy-type.webp",
+    links: [{ label: "사이트 열기", url: "https://type.whybusyy.com" }],
+  },
+  {
+    id: "http-journey",
+    title: "http-journey",
+    category: "웹 서비스",
+    description:
+      "주문 버튼을 누른 순간부터 화면이 바뀌기까지, HTTP 요청 하나가 거치는 9단계를 스크롤로 따라가는 페이지입니다. 주니어 개발자가 읽을 수 있게 썼고, 단계별 시간의 근거도 문서로 남겼습니다.",
+    stack: "Astro · React · TypeScript · Tailwind CSS",
+    image: "/side/http-journey.webp",
+    links: [
+      { label: "사이트 열기", url: "https://http-journey.whybusyy.com" },
+      { label: "GitHub", url: "https://github.com/WhyBusyy/http-journey" },
+    ],
+  },
+  {
+    id: "routine-check",
+    title: "루틴 체크",
+    category: "iOS 앱",
+    description:
+      "App Store에 출시한 습관 기록 앱입니다. 홈 화면 위젯 3종을 Swift로 직접 만들었고, 12주 동안의 기록을 히트맵으로 보여 줍니다.",
+    stack: "React Native · Expo · Swift · Skia",
+    image: "/side/routine-check.webp",
+    portrait: true,
+    links: [
+      {
+        label: "App Store",
+        url: "https://apps.apple.com/kr/app/%EB%A3%A8%ED%8B%B4-%EC%B2%B4%ED%81%AC-%EB%A7%A4%EC%9D%BC-%EC%8A%B5%EA%B4%80-%ED%8A%B8%EB%9E%98%EC%BB%A4/id6762101450",
+      },
+      { label: "GitHub", url: "https://github.com/WhyBusyy/routine-check-app" },
+    ],
+  },
+  {
+    id: "tiptap-editor-kit",
+    title: "tiptap-editor-kit",
+    category: "npm 패키지",
+    description:
+      "회사에서 에디터를 교체하며 만든 구성을 npm 패키지로 분리했습니다. React와 Vanilla JS에서 모두 쓸 수 있고, 툴바와 이미지 업로드가 들어 있습니다.",
+    stack: "Tiptap · ProseMirror · TypeScript · React",
+    image: "/side/tiptap-editor-kit.webp",
+    links: [
+      { label: "써 보기", url: "https://portfolio.whybusyy.com/demo/tiptap-editor-kit" },
+      { label: "npm", url: "https://www.npmjs.com/package/tiptap-editor-kit" },
+      { label: "GitHub", url: "https://github.com/WhyBusyy/tiptap-editor-kit" },
+    ],
+  },
+  {
+    id: "tui-games",
+    title: "TUI Games",
+    category: "터미널 게임",
+    description:
+      "터미널에서 하는 미니게임 4종입니다(Snake, Tetris, Sudoku, Galaga). 외부 패키지 없이 Node.js만 썼고, 바뀐 칸만 다시 그리는 렌더러를 직접 만들었습니다. 테스트는 68개입니다.",
+    stack: "Node.js · JavaScript · ANSI · node:test",
+    image: "/side/tui-games.webp",
+    links: [{ label: "GitHub", url: "https://github.com/WhyBusyy/tui-games" }],
+  },
+  {
+    id: "re-gym",
+    title: "Re:Gym",
+    category: "모바일 앱",
+    description:
+      "중고 헬스 기구 거래 앱입니다. Flutter 앱과 관리자 웹을 맡아 상품 등록과 검색, 실시간 채팅을 만들었습니다. MVP를 마치고 TestFlight로 테스트하고 있습니다.",
+    stack: "Flutter · Dart · STOMP · Firebase · Next.js",
+    image: "/side/re-gym.webp",
+    links: [],
+  },
+  {
+    id: "portfolio",
+    title: "포트폴리오 사이트",
+    category: "웹사이트",
+    description:
+      "이 골목의 본편입니다. 커서를 따라 움직이는 3D 사원증과 스크롤에 맞춰 바뀌는 작업 화면을 직접 만들었습니다. 글꼴을 필요한 만큼만 받게 해 전송량을 3.5MB에서 653KB로 줄였습니다.",
+    stack: "Next.js · TypeScript · Framer Motion · SVG",
+    image: "/side/portfolio.webp",
+    links: [
+      { label: "사이트 열기", url: "https://portfolio.whybusyy.com" },
+      { label: "GitHub", url: "https://github.com/WhyBusyy/portfolio" },
+    ],
+  },
+];
+
+export const OSS_CONTRIBUTIONS = [
+  {
+    repo: "facebook/lexical",
+    pr: 8214,
+    url: "https://github.com/facebook/lexical/pull/8214",
+    summary: "Playground의 LayoutContainerNode import 방식을 고쳤습니다.",
+  },
+  {
+    repo: "Tencent/BrowserSkill",
+    pr: 360,
+    url: "https://github.com/Tencent/BrowserSkill/pull/360",
+    summary: "확장 프로그램 팝업의 비활성 버튼에 안내 문구를 넣었습니다(10개 언어).",
+  },
+];

@@ -14,8 +14,6 @@ export interface Work {
   decision: string;
   result: string;
   metrics: { value: string; label: string }[];
-  /** 거리에 장소가 지어져 문제를 풀 수 있는지 */
-  built: boolean;
 }
 
 export const WORKS: Work[] = [
@@ -35,7 +33,6 @@ export const WORKS: Work[] = [
       { value: "158,000줄 → 0", label: "정적 JSON 제거" },
       { value: "1주일", label: "DB 마이그레이션 ~ QA" },
     ],
-    built: true,
   },
   {
     id: "cms",
@@ -54,13 +51,12 @@ export const WORKS: Work[] = [
       { value: "1개월", label: "설계부터 운영까지" },
       { value: "100%", label: "풀스택 단독 개발" },
     ],
-    built: false,
   },
   {
     id: "qa",
     place: "QA 검문소",
     title: "QA 자동화 봇",
-    period: "2026년 3월 - 현재",
+    period: "2026년 3월 ~ 현재",
     slug: "qa-automation-bot",
     problem:
       "릴리스마다 사람이 역할별 주요 화면을 직접 눌러 보며 확인했습니다. 담당자마다 확인하는 범위가 달라, 놓친 버그가 운영 환경까지 넘어갔습니다.",
@@ -73,7 +69,6 @@ export const WORKS: Work[] = [
       { value: "상시 실행", label: "팀의 PR Gate로 사용 중" },
       { value: "read-only", label: "AI 테스트는 데이터 수정 불가" },
     ],
-    built: false,
   },
   {
     id: "editor",
@@ -92,14 +87,8 @@ export const WORKS: Work[] = [
       { value: "12분 → 6분", label: "운영 배포 시간" },
       { value: "npm", label: "tiptap-editor-kit 공개" },
     ],
-    built: false,
   },
 ];
 
-export const workUrl = (work: Work) => `${PORTFOLIO_URL}/projects/${work.slug}`;
-
-export const getWork = (id: WorkId) => {
-  const work = WORKS.find((w) => w.id === id);
-  if (!work) throw new Error(`없는 작업: ${id}`);
-  return work;
-};
+export const isWorkId = (id: string | undefined): id is WorkId =>
+  WORKS.some((w) => w.id === id);

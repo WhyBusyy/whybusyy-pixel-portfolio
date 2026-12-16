@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://pixel.whybusyy.com"),
   title: "WhyBusyy · Pixel Portfolio",
   description:
     "프로덕트 엔지니어(프론트엔드) 유병규의 픽셀 아트 포트폴리오",

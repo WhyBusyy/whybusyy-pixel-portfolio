@@ -1,3 +1,4 @@
+import type { Target } from "@/data/panels";
 import type { WorkId } from "@/data/works";
 
 export interface JoystickVec {
@@ -5,12 +6,12 @@ export interface JoystickVec {
   y: number;
 }
 
-/** 가까이 간 사람이 건네는 말 */
+/** 말풍선 하나. target 이 없으면 혼잣말이다 */
 export interface Talk {
-  workId: WorkId;
   speaker: string;
   text: string;
-  action: string;
+  action?: string;
+  target?: Target;
 }
 
 type EventMap = {
@@ -20,15 +21,17 @@ type EventMap = {
   "talk:hide": () => void;
   /** 말풍선 꼬리가 닿을 화면 좌표(px) */
   "talk:move": (x: number, y: number) => void;
-  "panel:open": (workId: WorkId) => void;
+  "panel:open": (target: Target) => void;
   /** 거리 전체에서 주인공 위치 (0~1) */
   "player:move": (x: number, y: number) => void;
+  /** 버스에서 내린 뒤 처음 걸었을 때 */
+  "player:first-step": () => void;
 
   /** 화면 → 게임 */
   "game:start": () => void;
   "panel:change": (open: boolean) => void;
   "work:solve": (workId: WorkId) => void;
-  "player:warp": (workId: WorkId) => void;
+  "player:warp": (target: Target) => void;
   "input:joystick": (vec: JoystickVec) => void;
   "input:action": () => void;
 };

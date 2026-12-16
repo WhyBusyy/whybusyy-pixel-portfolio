@@ -11,8 +11,9 @@ export const FOOT_Y = 29;
  * 0 앞 정지 · 1 앞 숨쉬기 · 2 앞 걷기A · 3 앞 걷기B
  * 4 뒤 정지 · 5 뒤 걷기A · 6 뒤 걷기B
  * 7 옆 정지 · 8 옆 걷기A · 9 옆 걷기B (오른쪽을 봄, 왼쪽은 뒤집어 씀)
+ * 10 앉기 · 11 앉아서 마시기
  */
-export const CHAR_FRAMES = 10;
+export const CHAR_FRAMES = 12;
 
 export interface Look {
   hair: [string, string];
@@ -124,7 +125,15 @@ const swapStride = (rows: string[]) =>
 
 type Facing = "front" | "back" | "side";
 
-const POSES: { rows: string[]; facing: Facing; breathe?: boolean }[] = [
+interface Pose {
+  rows: string[];
+  facing: Facing;
+  breathe?: boolean;
+  /** 벤치에 앉은 자세. 컵은 무릎 위(low) 또는 입 앞(high)에 든다 */
+  sit?: "low" | "high";
+}
+
+const POSES: Pose[] = [
   { rows: FRONT, facing: "front" },
   { rows: FRONT, facing: "front", breathe: true },
   { rows: liftLeg(FRONT, 0), facing: "front" },
@@ -135,6 +144,8 @@ const POSES: { rows: string[]; facing: Facing; breathe?: boolean }[] = [
   { rows: SIDE, facing: "side" },
   { rows: SIDE_STRIDE, facing: "side" },
   { rows: swapStride(SIDE_STRIDE), facing: "side" },
+  { rows: FRONT, facing: "front", sit: "low" },
+  { rows: FRONT, facing: "front", sit: "high" },
 ];
 
 function drawPose(
@@ -142,7 +153,7 @@ function drawPose(
   x: number,
   y: number,
   look: Look,
-  { rows, facing, breathe }: (typeof POSES)[number],
+  { rows, facing, breathe, sit }: Pose,
 ) {
   const colors: Record<string, string> = {
     o: INK,
@@ -171,9 +182,16 @@ function drawPose(
         if (color) b.rect(x - 7 + i, y - 27 + j + dy, 1, 1, color);
       }
   };
-  draw(19, 28, 0);
-  const dy = breathe ? 1 : 0;
+  const dy = sit ? 4 : breathe ? 1 : 0;
+  draw(sit ? 24 : 19, 28, 0);
+  if (sit) draw(19, 21, 3);
   draw(0, 19, dy);
+  if (sit) {
+    const cy = y + (sit === "high" ? -12 : -6);
+    b.rect(x - 3, cy, 6, 6, INK);
+    b.rect(x - 2, cy + 1, 4, 4, "#ffffff");
+    b.rect(x - 2, cy + 2, 4, 1, "#c98a5a");
+  }
   const top = y + dy;
 
   if (look.longHair) {
@@ -266,6 +284,58 @@ export const LOOKS = {
     pants: ["#2d3248", "#23273a"],
     neck: "#ffffff",
     bag: "#8a5a34",
+  },
+  customerE: {
+    hair: ["#1f2a44", "#43557f"],
+    top: ["#f2f0ea", "#d3cfc4"],
+    pants: ["#7a5a44", "#634734"],
+  },
+  inspector: {
+    hair: ["#3b3b46", "#666675"],
+    top: ["#e07b39", "#b95f27"],
+    pants: ["#39486e", "#2d3a5a"],
+    neck: "#ffe38a",
+    badge: "#ffe38a",
+    cap: "#f0b43c",
+  },
+  visitorA: {
+    hair: ["#6a3f5f", "#95658a"],
+    top: ["#9fc2ff", "#7ba3e6"],
+    pants: ["#3a3a4c", "#2b2b3a"],
+    longHair: true,
+    bag: "#ffffff",
+  },
+  visitorB: {
+    hair: ["#2a2a30", "#55555f"],
+    top: ["#a9e3c2", "#83c7a1"],
+    pants: ["#4a4f6b", "#3a3f58"],
+    bag: "#ffffff",
+  },
+  visitorC: {
+    hair: ["#8a5a2f", "#b5834f"],
+    top: ["#ffd55c", "#e0b336"],
+    pants: ["#4d5a44", "#3d4836"],
+    bag: "#ffffff",
+  },
+  keeper: {
+    hair: ["#4a3a30", "#75604f"],
+    top: ["#b5672f", "#934f1f"],
+    pants: ["#3d4a5c", "#303b4a"],
+    neck: "#ffffff",
+    cap: "#4a5a7c",
+  },
+  gamer: {
+    hair: ["#2f6f8f", "#5a9dbd"],
+    top: ["#ff8fb0", "#dd6a8e"],
+    pants: ["#4a3f78", "#3a3160"],
+  },
+  barista: {
+    hair: ["#3c2a22", "#6b4a3a"],
+    top: ["#ffffff", "#dcd6cc"],
+    pants: ["#39302d", "#2b2422"],
+    neck: "#6b4226",
+    badge: "#6b4226",
+    coat: "#6b4226",
   },
   neighbor: {
     hair: ["#b9b4ba", "#dedae0"],
