@@ -956,6 +956,10 @@ body {
     bottom: 44px;
     transform: none;
   }
+  /* 가운데 정렬용 눌림 효과가 오면 버튼이 손가락 밖으로 밀린다 */
+  .talk-action:active {
+    transform: translateY(2px);
+  }
 
   .panel-box[data-tabs="true"] {
     grid-template-columns: minmax(0, 1fr);

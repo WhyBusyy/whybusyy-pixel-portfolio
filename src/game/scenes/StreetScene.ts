@@ -793,14 +793,22 @@ export class StreetScene extends Phaser.Scene {
 
   /** 바뀌는 장면이 화면에 들어오게 카메라만 잠깐 옮겼다가 돌아온다 */
   private lookAt(x: number, lift: number) {
-    this.tweens.add({
-      targets: this.cameras.main.followOffset,
-      x: this.player.x - x,
-      y: LOOK_UP + lift,
-      duration: 700,
-      hold: 3600,
-      yoyo: true,
-      ease: "Sine.easeInOut",
+    const camera = this.cameras.main;
+    // 따라가기를 끊어야 연출 중에 걸어도 장면이 화면에서 밀리지 않는다
+    camera.stopFollow();
+    camera.pan(x, this.player.y - LOOK_UP - lift, 700, "Sine.easeInOut", true);
+    this.time.delayedCall(700 + 3600, () => {
+      // 지금 보이는 자리에서 다시 따라가기 시작해, 주인공이 있는 곳으로 부드럽게 돌아온다
+      const offset = camera.followOffset;
+      camera.startFollow(this.player, true, 1, 1, this.player.x - camera.midPoint.x, this.player.y - camera.midPoint.y);
+      this.tweens.add({
+        targets: offset,
+        x: 0,
+        y: LOOK_UP,
+        duration: 700,
+        ease: "Sine.easeInOut",
+        onComplete: () => camera.setLerp(0.1, 0.1),
+      });
     });
   }
 
