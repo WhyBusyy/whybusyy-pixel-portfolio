@@ -98,7 +98,7 @@ export const SIDE_PROJECTS: SideProject[] = [
     title: "포트폴리오 사이트",
     category: "웹사이트",
     description:
-      "회사에서 한 작업을 자세히 정리한 사이트입니다. 'Why so busyy?'라는 질문에 답하고, 그 근거를 스크롤 순서대로 보여 줍니다. 종이 팻말의 찢어진 가장자리는 코드로 만들었습니다.",
+      "골목에서 본 작업들의 자세한 이야기가 있습니다. 문제를 찾은 계기부터 구현 과정과 결과까지 프로젝트별로 정리했습니다.",
     stack: "Next.js · TypeScript · CSS Modules · SVG",
     image: { src: "/side/portfolio-2026.webp", width: 960, height: 600 },
     links: [
