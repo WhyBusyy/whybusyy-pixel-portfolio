@@ -1,5 +1,5 @@
 /** 카페에서 보여 주는 소개. 내용은 portfolio.whybusyy.com 과 채용 플랫폼 자기소개 기준 */
-export const TAGLINE = "문제를 먼저 찾아, 실제로 쓰이는 해결책을 만듭니다.";
+export const TAGLINE = "문제를 먼저 찾고, 기어이 자동화하고, 끝까지 고치느라 바쁩니다.";
 export const EMAIL = "ybg6152@naver.com";
 export const GITHUB_URL = "https://github.com/WhyBusyy";
 
@@ -37,7 +37,7 @@ export const PRINCIPLES = [
   },
   {
     title: "근거를 보고 구조를 정합니다",
-    text: "좋은 구조인지는 방법론이 아니라 우리 코드가 결정한다고 봅니다. 후보 네 가지를 비교하고 의존성을 전수조사해, 정답으로 통하던 안 대신 하이브리드 구조를 택했습니다.",
+    text: "좋은 구조인지는 방법론이 아니라 우리 코드가 결정한다고 봅니다. 후보 네 가지를 비교하고 의존성을 전수조사해, 완전한 Vertical Slice 대신 하이브리드 구조를 택했습니다.",
   },
   {
     title: "AI에 안전장치를 붙입니다",
@@ -51,18 +51,26 @@ export const PRINCIPLES = [
 
 /** core 는 주력으로 쓰는 기술 */
 export const SKILLS = [
-  { title: "언어", core: ["TypeScript", "JavaScript", "HTML", "CSS"], others: ["SQL", "Dart"] },
   {
     title: "프론트엔드",
-    core: ["Next.js / React", "SSR / RSC", "Zustand", "TanStack Query", "React Hook Form", "Tailwind CSS"],
-    others: ["Emotion", "MUI", "Vite", "Framer Motion"],
+    core: [
+      "TypeScript",
+      "Next.js / React",
+      "SSR / RSC",
+      "Zustand",
+      "TanStack Query",
+      "React Hook Form",
+      "Tailwind CSS",
+    ],
+    others: ["Emotion", "MUI", "Vite", "Webpack", "Framer Motion", "Svelte", "Astro", "Phaser"],
   },
-  { title: "백엔드", core: [], others: ["Node.js", "NestJS", "Express", "REST API"] },
-  { title: "테스트", core: ["Playwright"], others: ["Jest", "Testing Library", "Stagehand"] },
+  { title: "백엔드", core: [], others: ["Node.js", "NestJS", "Express", "SQL", "Firebase"] },
   {
-    title: "인프라",
-    core: ["GitHub Actions", "Git / GitHub"],
-    others: ["AWS", "Docker", "Vercel"],
+    title: "인프라·배포",
+    core: ["GitHub Actions"],
+    others: ["AWS", "Docker", "Vercel", "Cloudflare Workers"],
   },
-  { title: "도구", core: ["Claude Code", "Cursor", "Figma", "Slack"], others: ["Notion", "Jira"] },
+  { title: "테스트", core: ["Playwright"], others: ["Jest", "Testing Library", "Stagehand", "Vitest"] },
+  { title: "모바일", core: [], others: ["Flutter", "Dart", "React Native", "Expo", "Swift"] },
+  { title: "디자인·AI 도구", core: ["Figma", "Claude Code"], others: [] },
 ];

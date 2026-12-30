@@ -85,8 +85,12 @@ body {
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  overflow: hidden;
   background: var(--ink);
   color: #fff;
   font-size: 24px;
@@ -95,6 +99,78 @@ body {
 .loading-done {
   opacity: 0;
   pointer-events: none;
+}
+/* 제자리에서 달리는 버스. --s 는 그림 한 칸의 크기 */
+.loading-road {
+  --s: 3px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding-bottom: calc(10 * var(--s));
+}
+.loading-road::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(13 * var(--s));
+  border-top: var(--s) solid #6f6987;
+  background: linear-gradient(90deg, #f2c230 60%, transparent 0) 0 60% /
+    calc(30 * var(--s)) calc(2 * var(--s)) repeat-x #3b3650;
+  animation: loading-road 0.4s steps(10) infinite;
+}
+.loading-bus {
+  position: relative;
+  width: calc(168 * var(--s));
+  height: calc(69 * var(--s));
+}
+.loading-bus::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/loading/bus.png") 0 0 / 100% auto no-repeat;
+  image-rendering: pixelated;
+  animation: loading-bob 0.4s steps(1) infinite;
+}
+.loading-bus i {
+  position: absolute;
+  left: calc(20 * var(--s));
+  bottom: 0;
+  width: calc(21 * var(--s));
+  height: calc(21 * var(--s));
+  background: url("/loading/bus-wheel.png") 0 0 / 400% 100%;
+  image-rendering: pixelated;
+  animation: loading-wheel 0.24s steps(4) infinite;
+}
+.loading-bus i + i {
+  left: calc(124 * var(--s));
+}
+@keyframes loading-road {
+  to {
+    background-position-x: calc(-30 * var(--s));
+  }
+}
+@keyframes loading-bob {
+  50% {
+    transform: translateY(var(--s));
+  }
+}
+@keyframes loading-wheel {
+  to {
+    background-position-x: calc(-84 * var(--s));
+  }
+}
+@media (max-width: 600px) {
+  .loading-road {
+    --s: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-road::before,
+  .loading-bus::before,
+  .loading-bus i {
+    animation: none;
+  }
 }
 
 .title {

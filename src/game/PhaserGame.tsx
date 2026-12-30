@@ -47,6 +47,12 @@ export default function PhaserGame() {
     <>
       <div ref={containerRef} className="fixed inset-0 overflow-hidden select-none" />
       <div className={`loading ${ready ? "loading-done" : ""}`} aria-hidden={ready}>
+        <div className="loading-road">
+          <div className="loading-bus">
+            <i />
+            <i />
+          </div>
+        </div>
         버스가 오고 있어요
       </div>
     </>

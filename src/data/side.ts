@@ -98,9 +98,9 @@ export const SIDE_PROJECTS: SideProject[] = [
     title: "포트폴리오 사이트",
     category: "웹사이트",
     description:
-      "이 골목의 본편입니다. 커서를 따라 움직이는 3D 사원증과 스크롤에 맞춰 바뀌는 작업 화면을 직접 만들었습니다. 폰트 동적 서브셋을 적용해 전송량을 3.5MB에서 653KB로 줄였습니다.",
-    stack: "Next.js · TypeScript · Framer Motion · SVG",
-    image: { src: "/side/portfolio.webp", width: 960, height: 600 },
+      "회사에서 한 작업을 자세히 정리한 사이트입니다. 'Why so busyy?'라는 질문에 답하고, 그 근거를 스크롤 순서대로 보여 줍니다. 종이 팻말의 찢어진 가장자리는 코드로 만들었습니다.",
+    stack: "Next.js · TypeScript · CSS Modules · SVG",
+    image: { src: "/side/portfolio-2026.webp", width: 960, height: 600 },
     links: [
       { label: "사이트 열기", url: "https://portfolio.whybusyy.com" },
       { label: "GitHub", url: "https://github.com/WhyBusyy/portfolio" },

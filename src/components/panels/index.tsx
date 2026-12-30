@@ -225,7 +225,7 @@ function AboutPanel({ target, onOpen, onClose }: Props) {
             <OutLink href={`mailto:${EMAIL}`}>메일 보내기</OutLink>
             <OutLink href={GITHUB_URL}>GitHub</OutLink>
           </div>
-          <p className="muted">서울 서대문구</p>
+          <p className="muted">대한민국 서울</p>
         </>
       )}
     </PanelShell>

@@ -162,7 +162,7 @@ export const PROPS = {
       b.rect(x + w - 23, y - h + 24, 18, 13, "#35506f");
       b.rect(x + w - 6, y - 20, 5, 6, "#ffe38a");
       b.rect(x + 14, y - 24, 74, 14, "#f3f6ea");
-      b.text("서대문 03", x + 51, y - 21, "#2b7436");
+      b.text("서대문 03", x + 64, y - 21, "#2b7436");
       for (const wx of [x + 30, x + w - 34]) {
         b.disc(wx, y - 7, 10, INK);
         b.disc(wx, y - 7, 8, "#2a2836");
